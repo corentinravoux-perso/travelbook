@@ -1361,7 +1361,10 @@ describe('the GeoNames fallback', () => {
     expect(newCities(known, extra).map((c) => c.ref)).toEqual(['gn:9']);
   });
 
-  it('throws a clear error when unzip fails', async () => {
+  // The map build runs on Linux; Windows (and its CI image since December 2026) has no `unzip`.
+  const itUnzip = it.skipIf(process.platform === 'win32');
+
+  itUnzip('throws a clear error when unzip fails', async () => {
     const lines: string[] = [];
     await expect(async () => {
       for await (const line of unzipLines('/nonexistent/none.zip', 'x.txt')) lines.push(line);
@@ -1400,7 +1403,7 @@ describe('the GeoNames fallback', () => {
     return Buffer.concat([local, name, data, central, name, end]);
   };
 
-  it('reads a member of a zip', async () => {
+  itUnzip('reads a member of a zip', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'gn-'));
     await saveText(join(dir, 'a.zip'), zipOf('a.txt', 'one\ntwo\n'));
     const lines: string[] = [];
@@ -1408,7 +1411,7 @@ describe('the GeoNames fallback', () => {
     expect(lines).toEqual(['one', 'two']);
   });
 
-  it('geonamesCities: unzips, filters the ISO, applies French names, offline', async () => {
+  itUnzip('geonamesCities: unzips, filters the ISO, applies French names, offline', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'gn-'));
     // The zips are already in `dir`, so nothing is downloaded.
     await saveText(join(dir, 'cities5000.zip'), zipOf('cities5000.txt', cities.join('\n') + '\n'));
