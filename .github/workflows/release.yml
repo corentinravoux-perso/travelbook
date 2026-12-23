@@ -86,14 +86,19 @@ jobs:
           pattern: installer-*
           path: installers
           merge-multiple: true
-      # The workflow's own token creates the release: nothing to configure.
+      # The workflow's own token creates the release: nothing to configure. A release published
+      # by hand on GitHub creates the tag, so it exists before this job: only add the installers.
       - name: Create the release and upload the installers
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          gh release create "$GITHUB_REF_NAME" installers/* \
-            --verify-tag --title "travelbook ${GITHUB_REF_NAME#v}" --generate-notes
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" installers/* --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" installers/* \
+              --verify-tag --title "travelbook ${GITHUB_REF_NAME#v}" --generate-notes
+          fi
 
   latest:
     name: Latest build (pre-release)
